@@ -1,0 +1,1238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10172f">
+<title>3D Literacy Academy V2</title>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<style>
+:root{
+ --bg:#10172f;--panel:#1b2848;--panel2:#293b63;
+ --cyan:#43d9ef;--yellow:#ffdc68;--green:#61e6a1;
+ --pink:#ff82bd;--white:#f7f8ff;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#182545;padding:14px;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;flex-wrap:wrap;
+ border-bottom:1px solid #40527b;
+}
+.logo{font-size:19px;font-weight:900;color:var(--cyan)}
+.stats{display:flex;gap:7px;flex-wrap:wrap}
+.stat{background:var(--panel2);padding:9px;border-radius:10px;font-size:13px}
+main{max-width:1100px;margin:auto;padding:13px}
+.hero{
+ padding:20px;border-radius:17px;margin-bottom:13px;
+ background:linear-gradient(120deg,#24477a,#533675);
+}
+.hero h1{margin:0 0 8px;font-size:23px}
+.hero p{line-height:1.5}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:5px 0 14px}
+button{
+ border:0;border-radius:11px;padding:12px 15px;
+ min-height:44px;background:var(--panel2);
+ color:white;font-weight:bold;font-size:14px;cursor:pointer;
+}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:active{transform:scale(.97)}
+.primary{background:#167cb6}
+.green{background:#16865f}
+.yellow{background:#a47718}
+.pink{background:#963d76}
+.panel{
+ background:var(--panel);padding:15px;border-radius:16px;
+ margin-bottom:13px;border:1px solid #34486e;
+}
+h2{font-size:20px;margin:0 0 12px}
+h3{margin:12px 0 8px}
+p{line-height:1.5}
+.small{font-size:13px;color:#c5d3ed}
+.module{display:none}
+.module.active{display:block}
+#scene{
+ width:100%;height:290px;display:block;
+ border-radius:13px;background:#111d3b;
+ touch-action:none;
+}
+.scene-wrap{position:relative}
+.scene-hint{
+ position:absolute;bottom:8px;left:8px;
+ background:#10172fdb;padding:7px 10px;
+ border-radius:8px;font-size:11px;pointer-events:none;
+}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));
+ gap:7px;
+}
+.letter{
+ min-height:48px;padding:7px 3px;font-size:22px;
+ border:2px solid #52678e;
+}
+.letter.vowel{background:#67447e}
+.letter.consonant{background:#275b78}
+.letter.selected{outline:3px solid var(--yellow)}
+.feedback{
+ padding:12px;background:#111d39;border-radius:10px;
+ margin-top:12px;line-height:1.5;min-height:42px;
+}
+.options{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;margin-top:12px;
+}
+.option{background:#354c79}
+.progress{
+ height:13px;border-radius:20px;background:#10172f;
+ overflow:hidden;margin:12px 0;
+}
+.bar{
+ height:100%;width:0;
+ background:linear-gradient(90deg,var(--cyan),var(--green));
+ transition:width .3s;
+}
+.word-slots,.pool{
+ display:flex;justify-content:center;gap:8px;
+ flex-wrap:wrap;margin:16px 0;
+}
+.slot{
+ width:53px;height:58px;border:2px dashed #8ba5d4;
+ border-radius:10px;display:grid;place-items:center;
+ font-size:24px;font-weight:bold;background:#10172f;
+}
+.tile{
+ width:48px;height:48px;background:#315e95;
+ display:grid;place-items:center;border-radius:10px;
+ font-size:22px;font-weight:bold;cursor:grab;
+ touch-action:manipulation;
+}
+.tile.used{opacity:.25}
+input,select{
+ width:100%;padding:12px;border-radius:9px;
+ border:1px solid #566b94;background:#10172f;color:white;
+ font-size:15px;
+}
+label{display:block;margin:12px 0 6px}
+#toast{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);display:none;
+ background:#304a75;padding:13px 18px;
+ border-radius:12px;z-index:10;box-shadow:0 5px 20px #0008;
+}
+footer{text-align:center;padding:20px;color:#9eb1d5;font-size:12px}
+@media(max-width:600px){
+ main{padding:9px}
+ #scene{height:255px}
+ .hero h1{font-size:20px}
+ .panel{padding:12px}
+ .options{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">🌟 LITERACY ACADEMY</div>
+ <div class="stats">
+  <div class="stat">⭐ XP: <b id="xp">0</b></div>
+  <div class="stat">🏆 Stars: <b id="stars">0</b></div>
+  <div class="stat">📚 Level: <b id="level">1</b></div>
+ </div>
+</header>
+
+<main>
+
+<section class="hero">
+ <h1>Welcome to Your 3D Literacy Academy!</h1>
+ <p>Explore the alphabet, learn phonics, discover vowels and consonants, construct words and become a reading champion.</p>
+ <button class="primary" data-go="alphabet">🚀 Start Learning</button>
+</section>
+
+<nav class="tabs">
+ <button data-go="alphabet">🔤 Alphabet</button>
+ <button data-go="vowels">🅰️ Vowels</button>
+ <button data-go="consonants">🔠 Consonants</button>
+ <button data-go="words">🧩 Words</button>
+ <button data-go="phonics">🔊 Phonics</button>
+ <button data-go="quiz">📝 Quiz</button>
+ <button data-go="progress">🏆 Progress</button>
+ <button data-go="teacher">👩‍🏫 Teacher</button>
+</nav>
+
+<!-- 3D VIEWER -->
+
+<section class="panel">
+ <h2>🌍 Interactive 3D Letter Studio</h2>
+ <div class="scene-wrap">
+  <canvas id="scene"></canvas>
+  <div class="scene-hint">Drag to rotate • Pinch or scroll to zoom</div>
+ </div>
+ <div class="controls">
+  <button id="left">↶ Rotate left</button>
+  <button id="right">↷ Rotate right</button>
+  <button id="zoomIn">＋ Zoom</button>
+  <button id="zoomOut">－ Zoom</button>
+  <button id="labels">🏷 Labels</button>
+  <button class="green" id="listen">🔊 Listen</button>
+ </div>
+ <div class="feedback" id="objectInfo">Select a letter to explore it.</div>
+ <div id="threeStatus" class="small">Loading 3D learning studio...</div>
+</section>
+
+<!-- ALPHABET -->
+
+<section class="module active" id="alphabet">
+ <div class="panel">
+  <h2>🔤 Alphabet Laboratory A–Z</h2>
+  <p class="small">Touch or select any letter to learn its name, lowercase form and example word.</p>
+  <div class="grid" id="alphabetGrid"></div>
+  <div class="feedback" id="alphabetInfo">Choose a letter.</div>
+  <div class="controls">
+   <button id="previous">⬅ Previous</button>
+   <button class="green" id="nextLetter">Next ➡</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h2>🔄 Uppercase and Lowercase Matching</h2>
+  <div id="matchQuestion">Find the lowercase letter for A.</div>
+  <div class="options" id="matchOptions"></div>
+  <div class="feedback" id="matchFeedback">Choose your answer.</div>
+ </div>
+</section>
+
+<!-- VOWELS -->
+
+<section class="module" id="vowels">
+ <div class="panel">
+  <h2>🅰️ Vowel Laboratory</h2>
+  <p>Learn the five vowels: A, E, I, O and U.</p>
+  <div class="grid" id="vowelGrid"></div>
+  <div class="feedback" id="vowelInfo">Select a vowel.</div>
+  <button class="green" id="vowelChallenge">Start Vowel Challenge</button>
+  <div id="vowelArea" class="feedback">Find the vowels!</div>
+ </div>
+</section>
+
+<!-- CONSONANTS -->
+
+<section class="module" id="consonants">
+ <div class="panel">
+  <h2>🔠 Consonant Laboratory</h2>
+  <p>Discover the 21 consonants of the English alphabet.</p>
+  <div class="grid" id="consonantGrid"></div>
+  <div class="feedback" id="consonantInfo">Select a consonant.</div>
+  <button class="green" id="consonantChallenge">Start Consonant Challenge</button>
+  <div id="consonantArea" class="feedback">Find a consonant!</div>
+ </div>
+</section>
+
+<!-- WORD BUILDER -->
+
+<section class="module" id="words">
+ <div class="panel">
+  <h2>🧩 Word Construction Laboratory</h2>
+  <p>Arrange the letters to construct the correct word.</p>
+  <h3 id="wordClue">🐱 An animal that says meow.</h3>
+  <div class="word-slots" id="wordSlots"></div>
+  <div class="pool" id="letterPool"></div>
+  <div class="controls">
+   <button class="green" id="checkWord">✓ Check Word</button>
+   <button id="resetWord">↻ Reset</button>
+   <button class="yellow" id="nextWord">Next Word ➡</button>
+   <button id="hearWord">🔊 Hear Word</button>
+  </div>
+  <div class="feedback" id="wordFeedback">Build CAT.</div>
+ </div>
+</section>
+
+<!-- PHONICS -->
+
+<section class="module" id="phonics">
+ <div class="panel">
+  <h2>🔊 Phonics Learning Studio</h2>
+  <label for="phonicsSelect">Choose a phonics lesson</label>
+  <select id="phonicsSelect">
+   <option value="cat">C – Cat</option>
+   <option value="apple">A – Apple</option>
+   <option value="egg">E – Egg</option>
+   <option value="fish">F – Fish</option>
+   <option value="sun">S – Sun</option>
+   <option value="dog">D – Dog</option>
+   <option value="ship">SH – Ship</option>
+   <option value="tree">TR – Tree</option>
+  </select>
+  <div class="feedback" id="phonicsInfo"></div>
+  <div class="controls">
+   <button class="green" id="phonicsListen">🔊 Listen</button>
+   <button id="pronunciation">🎤 Practise speaking</button>
+  </div>
+  <div class="feedback" id="speechFeedback">Listen and repeat the word.</div>
+ </div>
+</section>
+
+<!-- QUIZ -->
+
+<section class="module" id="quiz">
+ <div class="panel">
+  <h2>📝 Quiz and Examination Centre</h2>
+  <label for="difficulty">Select difficulty</label>
+  <select id="difficulty">
+   <option value="0">Level 1 – Beginner</option>
+   <option value="1">Level 2 – Elementary</option>
+   <option value="2">Level 3 – Intermediate</option>
+   <option value="3">Level 4 – Advanced</option>
+  </select>
+  <div class="progress"><div class="bar" id="quizBar"></div></div>
+  <p id="quizCounter">Ready to begin?</p>
+  <h3 id="question">Press Start Quiz.</h3>
+  <div class="options" id="quizOptions"></div>
+  <div class="feedback" id="quizFeedback">Choose your level and begin.</div>
+  <div class="controls">
+   <button class="green" id="startQuiz">🚀 Start Quiz</button>
+   <button class="primary" id="nextQuestion" disabled>Next ➡</button>
+  </div>
+ </div>
+</section>
+
+<!-- PROGRESS -->
+
+<section class="module" id="progress">
+ <div class="panel">
+  <h2>🏆 Learning Progress Dashboard</h2>
+  <h3>Overall progress</h3>
+  <div class="progress"><div class="bar" id="overallBar"></div></div>
+  <p id="overallText">0% completed</p>
+  <div class="grid">
+   <div class="stat">Letters: <b id="letterCount">0</b>/26</div>
+   <div class="stat">Vowels: <b id="vowelCount">0</b>/5</div>
+   <div class="stat">Words: <b id="wordCount">0</b></div>
+   <div class="stat">Quizzes: <b id="quizCount">0</b></div>
+  </div>
+  <h3>Achievements</h3>
+  <div class="feedback" id="badges">Complete lessons to earn badges.</div>
+  <div class="controls">
+   <button class="primary" id="refreshProgress">Refresh</button>
+   <button class="yellow" id="resetProgress">Reset Progress</button>
+  </div>
+ </div>
+</section>
+
+<!-- TEACHER -->
+
+<section class="module" id="teacher">
+ <div class="panel">
+  <h2>👩‍🏫 Learning Teacher</h2>
+  <p class="small">This version uses built-in educational explanations and browser speech. It does not claim to connect to an external AI service.</p>
+  <div class="feedback" id="teacherReply">Hello! What would you like to learn today?</div>
+  <label for="teacherInput">Ask a question</label>
+  <input id="teacherInput" placeholder="What are vowels?">
+  <div class="controls">
+   <button class="green" id="askTeacher">Ask Teacher</button>
+   <button id="teacherSpeak">🔊 Speak Answer</button>
+   <button id="teacherMic">🎤 Voice Question</button>
+  </div>
+  <h3>Quick lessons</h3>
+  <div class="controls">
+   <button data-topic="alphabet">Alphabet</button>
+   <button data-topic="vowels">Vowels</button>
+   <button data-topic="consonants">Consonants</button>
+   <button data-topic="words">Words</button>
+  </div>
+ </div>
+</section>
+
+</main>
+<footer>3D Literacy Academy V2 • Learn • Explore • Practise • Achieve</footer>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+/* -----------------------------
+   DATA AND APPLICATION STATE
+------------------------------ */
+
+const $ = id => document.getElementById(id);
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const vowels = ['A','E','I','O','U'];
+const consonants = alphabet.filter(x=>!vowels.includes(x));
+
+const examples = {
+ A:'Apple',B:'Ball',C:'Cat',D:'Dog',E:'Egg',
+ F:'Fish',G:'Goat',H:'Hat',I:'Igloo',J:'Jug',
+ K:'Kite',L:'Lion',M:'Moon',N:'Nest',O:'Orange',
+ P:'Pen',Q:'Queen',R:'Rabbit',S:'Sun',T:'Tree',
+ U:'Umbrella',V:'Van',W:'Water',X:'Xylophone',
+ Y:'Yak',Z:'Zebra'
+};
+
+const words = [
+ {word:'CAT',clue:'🐱 An animal that says meow.'},
+ {word:'DOG',clue:'🐶 A friendly animal.'},
+ {word:'SUN',clue:'☀️ It shines in the daytime.'},
+ {word:'PEN',clue:'🖊️ We use it to write.'},
+ {word:'BALL',clue:'⚽ We play with it.'},
+ {word:'FISH',clue:'🐟 An animal that swims.'},
+ {word:'TREE',clue:'🌳 A tall plant.'},
+ {word:'BOOK',clue:'📖 We read it.'},
+ {word:'APPLE',clue:'🍎 A fruit.'},
+ {word:'HOUSE',clue:'🏠 A place where people live.'}
+];
+
+const phonics = {
+ cat:{word:'Cat',description:'C is the beginning letter in CAT. C represents the beginning sound.'},
+ apple:{word:'Apple',description:'A is the beginning letter in APPLE.'},
+ egg:{word:'Egg',description:'E is the beginning letter in EGG.'},
+ fish:{word:'Fish',description:'F is the beginning letter in FISH.'},
+ sun:{word:'Sun',description:'S is the beginning letter in SUN.'},
+ dog:{word:'Dog',description:'D is the beginning letter in DOG.'},
+ ship:{word:'Ship',description:'SH is a digraph. Two letters represent one sound.'},
+ tree:{word:'Tree',description:'TR is a consonant blend. Both consonant sounds can be heard.'}
+};
+
+const banks = [
+ [
+  ['Which letter comes first?',['A','B','C','D'],'A','A is the first letter.'],
+  ['Which is a vowel?',['B','A','T','M'],'A','A is a vowel.'],
+  ['Lowercase form of G?',['g','q','j','c'],'g','G and g are matching forms.'],
+  ['Which letter begins CAT?',['D','C','B','A'],'C','CAT begins with C.'],
+  ['How many vowels are there?',['3','4','5','6'],'5','There are five vowels.']
+ ],
+ [
+  ['Which is a consonant?',['E','I','M','O'],'M','M is a consonant.'],
+  ['Complete C _ T.',['A','E','O','U'],'A','C-A-T spells CAT.'],
+  ['Which word begins with B?',['Dog','Ball','Sun','Fish'],'Ball','Ball begins with B.'],
+  ['Last letter of DOG?',['D','O','G','A'],'G','DOG ends in G.'],
+  ['Which is a word?',['XYZ','CAT','QRT','BVP'],'CAT','CAT is a word.']
+ ],
+ [
+  ['Which has a short A sound?',['Cake','Cat','Rain','Day'],'Cat','CAT has a short A sound.'],
+  ['Complete F _ SH.',['A','I','O','U'],'I','FISH uses I.'],
+  ['Which rhymes with SUN?',['Hat','Run','Dog','Pen'],'Run','SUN and RUN rhyme.'],
+  ['Which word has five letters?',['Cat','Dog','Apple','Sun'],'Apple','APPLE has five letters.'],
+  ['Correct spelling?',['FESH','FISH','FOSH','FUSH'],'FISH','FISH is correctly spelled.']
+ ],
+ [
+  ['Which is a consonant digraph?',['SH','TR','PL','BR'],'SH','SH represents one sound.'],
+  ['Which starts with a consonant blend?',['Apple','Tree','Egg','Orange'],'Tree','TR is a consonant blend.'],
+  ['Choose the correct spelling.',['HOSUE','HOUSE','HOSEU','HOUES'],'HOUSE','HOUSE is correctly spelled.'],
+  ['Complete: The cat is ___.',['run','happy','blueing','quicklying'],'happy','Happy describes the cat.'],
+  ['Which has a long A sound?',['Cat','Cake','Man','Bag'],'Cake','CAKE has a long A sound.']
+ ]
+];
+
+const defaultData = () => ({
+ xp:0,seen:[],vowels:[],words:[],
+ quizzes:0,quizBest:0
+});
+
+function loadData(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('literacyAcademyV2'));
+  return saved?{...defaultData(),...saved}:defaultData();
+ }catch(error){return defaultData();}
+}
+
+let data=loadData();
+let currentLetter=0;
+let currentWord=0;
+let tiles=[];
+let selected=[];
+let wordSolved=false;
+let quizQuestions=[];
+let quizIndex=0;
+let quizScore=0;
+let quizAnswered=false;
+let quizFinished=false;
+let currentSpeech='';
+let labelsVisible=true;
+
+/* -----------------------------
+   COMMON FUNCTIONS
+------------------------------ */
+
+function save(){
+ try{
+  localStorage.setItem('literacyAcademyV2',JSON.stringify(data));
+ }catch(error){toast('Progress could not be saved on this device.');}
+ updateStats();
+}
+
+function toast(message){
+ const el=$('toast');
+ el.textContent=message;
+ el.style.display='block';
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>el.style.display='none',2200);
+}
+
+function addXP(amount){
+ data.xp+=amount;
+ save();
+ toast('⭐ You earned '+amount+' XP!');
+}
+
+function updateStats(){
+ $('xp').textContent=data.xp;
+ $('stars').textContent=Math.floor(data.xp/30);
+ $('level').textContent=Math.floor(data.xp/100)+1;
+}
+
+function speak(text,rate=.85){
+ currentSpeech=text;
+ if(!('speechSynthesis' in window)){
+  toast('Speech is not supported by this browser.');
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='en-GB';
+ utterance.rate=rate;
+ speechSynthesis.speak(utterance);
+}
+
+function showModule(id){
+ document.querySelectorAll('.module').forEach(m=>m.classList.remove('active'));
+ $(id).classList.add('active');
+ if(id==='progress')updateDashboard();
+ if(id==='alphabet')refreshMatch();
+}
+
+/* -----------------------------
+   NAVIGATION
+------------------------------ */
+
+document.querySelectorAll('[data-go]').forEach(button=>{
+ button.addEventListener('click',()=>showModule(button.dataset.go));
+});
+
+/* -----------------------------
+   THREE.JS LEARNING STUDIO
+------------------------------ */
+
+let scene,camera,renderer,orbit,letterGroup;
+let currentMesh=null;
+let raycaster=new THREE.Raycaster();
+let pointer=new THREE.Vector2();
+let threeReady=false;
+
+function createLetterTexture(letter,color){
+ const canvas=document.createElement('canvas');
+ canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,512,512);
+ ctx.font='bold 390px Arial';
+ ctx.textAlign='center';
+ ctx.textBaseline='middle';
+ ctx.fillStyle=color;
+ ctx.fillText(letter,256,270);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
+}
+
+function create3DLetter(letter){
+ if(!threeReady)return;
+
+ if(letterGroup)scene.remove(letterGroup);
+
+ letterGroup=new THREE.Group();
+ const isVowel=vowels.includes(letter);
+ const color=isVowel?0x9d59c9:0x178fbc;
+
+ const box=new THREE.Mesh(
+  new THREE.BoxGeometry(1.8,2,.35),
+  new THREE.MeshStandardMaterial({
+   color,
+   metalness:.25,
+   roughness:.3
+  })
+ );
+
+ box.castShadow=true;
+ box.userData.letter=letter;
+ letterGroup.add(box);
+
+ const texture=createLetterTexture(letter,'#ffffff');
+ const front=new THREE.Mesh(
+  new THREE.PlaneGeometry(1.48,1.65),
+  new THREE.MeshBasicMaterial({
+   map:texture,
+   transparent:true,
+   depthWrite:false
+  })
+ );
+ front.position.z=.181;
+ letterGroup.add(front);
+
+ const lowerTexture=createLetterTexture(letter.toLowerCase(),'#ffffff');
+ const lower=new THREE.Mesh(
+  new THREE.PlaneGeometry(.55,.65),
+  new THREE.MeshBasicMaterial({
+   map:lowerTexture,
+   transparent:true,
+   depthWrite:false
+  })
+ );
+ lower.position.set(0,-1.48,.2);
+ letterGroup.add(lower);
+
+ const glow=new THREE.PointLight(color,3,5);
+ glow.position.set(0,1.4,2);
+ letterGroup.add(glow);
+
+ scene.add(letterGroup);
+ currentMesh=box;
+
+ $('objectInfo').textContent=
+  'Letter '+letter+' / '+letter.toLowerCase()+
+  ' • Example: '+examples[letter];
+
+ currentSpeech=letter+'. '+examples[letter];
+}
+
+function init3D(){
+ const canvas=$('scene');
+ try{
+  renderer=new THREE.WebGLRenderer({
+   canvas,antialias:true,alpha:false
+  });
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+  renderer.shadowMap.enabled=true;
+  renderer.setClearColor(0x111d3b);
+
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(45,1,.1,100);
+  camera.position.set(0,0,5.5);
+
+  orbit=new OrbitControls(camera,renderer.domElement);
+  orbit.enableDamping=true;
+  orbit.dampingFactor=.06;
+  orbit.minDistance=2.5;
+  orbit.maxDistance=10;
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x455070,2));
+
+  const light=new THREE.DirectionalLight(0xffffff,2.5);
+  light.position.set(3,5,5);
+  light.castShadow=true;
+  scene.add(light);
+
+  const floor=new THREE.Mesh(
+   new THREE.CircleGeometry(4,48),
+   new THREE.MeshStandardMaterial({color:0x23395e})
+  );
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=-1.4;
+  scene.add(floor);
+
+  const ring=new THREE.Mesh(
+   new THREE.TorusGeometry(2.1,.025,8,80),
+   new THREE.MeshStandardMaterial({
+    color:0x36d8ed,emissive:0x103e58
+   })
+  );
+  ring.rotation.x=Math.PI/2;
+  ring.position.y=-1.38;
+  scene.add(ring);
+
+  threeReady=true;
+  create3DLetter('A');
+  resize3D();
+
+  window.addEventListener('resize',resize3D);
+
+  canvas.addEventListener('pointerup',event=>{
+   const rect=canvas.getBoundingClientRect();
+   pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+   pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+   raycaster.setFromCamera(pointer,camera);
+   if(currentMesh){
+    const hits=raycaster.intersectObject(currentMesh);
+    if(hits.length){
+     const letter=currentMesh.userData.letter;
+     selectLetter(alphabet.indexOf(letter));
+    }
+   }
+  });
+
+  function animate(){
+   requestAnimationFrame(animate);
+   if(letterGroup&&letterGroup.userData.autoRotate!==false){
+    letterGroup.rotation.y+=.004;
+   }
+   orbit.update();
+   renderer.render(scene,camera);
+  }
+  animate();
+
+  $('threeStatus').textContent='✅ 3D studio ready. Drag the letter to rotate it.';
+ }catch(error){
+  console.error('3D initialization error:',error);
+  $('threeStatus').textContent='3D graphics could not start. Check WebGL support and internet access.';
+  $('objectInfo').textContent='The learning activities can still be used without the 3D viewer.';
+ }
+}
+
+function resize3D(){
+ if(!renderer)return;
+ const canvas=$('scene');
+ const w=canvas.clientWidth;
+ const h=canvas.clientHeight;
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;
+ camera.updateProjectionMatrix();
+}
+
+$('left').addEventListener('click',()=>{
+ if(orbit)camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),-.3);
+ if(orbit)orbit.update();
+});
+$('right').addEventListener('click',()=>{
+ if(orbit)camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),.3);
+ if(orbit)orbit.update();
+});
+$('zoomIn').addEventListener('click',()=>zoom(-.8));
+$('zoomOut').addEventListener('click',()=>zoom(1.2));
+
+function zoom(factor){
+ if(!camera)return;
+ camera.position.multiplyScalar(factor);
+ camera.position.clampLength(2.5,10);
+ orbit.update();
+}
+$('labels').addEventListener('click',()=>{
+ labelsVisible=!labelsVisible;
+ if(letterGroup){
+  letterGroup.children.forEach(child=>{
+   if(child.isMesh&&child.geometry.type==='PlaneGeometry'){
+    child.visible=labelsVisible;
+   }
+  });
+ }
+ toast(labelsVisible?'Labels shown':'Labels hidden');
+});
+$('listen').addEventListener('click',()=>speak(currentSpeech));
+
+/* -----------------------------
+   ALPHABET LAB
+------------------------------ */
+
+function buildAlphabet(){
+ const grid=$('alphabetGrid');
+ grid.innerHTML='';
+ alphabet.forEach((letter,index)=>{
+  const button=document.createElement('button');
+  button.className='letter '+(vowels.includes(letter)?'vowel':'consonant');
+  button.textContent=letter;
+  button.addEventListener('click',()=>selectLetter(index));
+  grid.appendChild(button);
+ });
+}
+
+function selectLetter(index){
+ currentLetter=(index+26)%26;
+ const letter=alphabet[currentLetter];
+
+ $('alphabetInfo').textContent=
+  letter+' is for '+examples[letter]+
+  '. Uppercase: '+letter+
+  '. Lowercase: '+letter.toLowerCase()+'.';
+
+ data.seen=[...new Set([...data.seen,letter])];
+ save();
+
+ document.querySelectorAll('#alphabetGrid button').forEach((button,i)=>{
+  button.classList.toggle('selected',i===currentLetter);
+ });
+
+ create3DLetter(letter);
+ speak(letter+'. '+examples[letter]);
+ refreshMatch();
+}
+
+function refreshMatch(){
+ const target=alphabet[currentLetter];
+ $('matchQuestion').textContent=
+  'Find the lowercase form of '+target+'.';
+
+ const choices=[target.toLowerCase()];
+ while(choices.length<4){
+  const candidate=alphabet[Math.floor(Math.random()*26)].toLowerCase();
+  if(!choices.includes(candidate))choices.push(candidate);
+ }
+ choices.sort(()=>Math.random()-.5);
+ $('matchOptions').innerHTML='';
+
+ choices.forEach(choice=>{
+  const b=document.createElement('button');
+  b.className='option';
+  b.textContent=choice;
+  b.addEventListener('click',()=>{
+   if(choice===target.toLowerCase()){
+    $('matchFeedback').textContent='✅ Excellent! You matched the letters.';
+    addXP(5);
+   }else{
+    $('matchFeedback').textContent='Try again. Look at the uppercase letter carefully.';
+   }
+  });
+  $('matchOptions').appendChild(b);
+ });
+}
+
+$('previous').addEventListener('click',()=>selectLetter(currentLetter-1));
+$('nextLetter').addEventListener('click',()=>selectLetter(currentLetter+1));
+
+/* -----------------------------
+   VOWEL LAB
+------------------------------ */
+
+function buildVowels(){
+ const grid=$('vowelGrid');
+ grid.innerHTML='';
+ vowels.forEach(letter=>{
+  const b=document.createElement('button');
+  b.className='letter vowel';
+  b.textContent=letter;
+  b.addEventListener('click',()=>{
+   $('vowelInfo').textContent=
+    letter+' is a vowel. '+letter+' is for '+examples[letter]+'.';
+   data.vowels=[...new Set([...data.vowels,letter])];
+   save();
+   create3DLetter(letter);
+   speak(letter+' is a vowel. '+examples[letter]);
+  });
+  grid.appendChild(b);
+ });
+}
+
+$('vowelChallenge').addEventListener('click',()=>{
+ const answer=vowels[Math.floor(Math.random()*5)];
+ const choices=[answer];
+ while(choices.length<4){
+  const x=consonants[Math.floor(Math.random()*21)];
+  if(!choices.includes(x))choices.push(x);
+ }
+ choices.sort(()=>Math.random()-.5);
+
+ $('vowelArea').innerHTML='Which letter is a vowel? ';
+ choices.forEach(x=>{
+  const b=document.createElement('button');
+  b.textContent=x;
+  b.style.margin='5px';
+  b.addEventListener('click',()=>{
+   if(x===answer){
+    $('vowelArea').textContent='🎉 Correct! '+x+' is a vowel.';
+    addXP(10);
+   }else{
+    $('vowelArea').textContent='Try again! Remember A, E, I, O and U.';
+   }
+  });
+  $('vowelArea').appendChild(b);
+ });
+});
+
+/* -----------------------------
+   CONSONANT LAB
+------------------------------ */
+
+function buildConsonants(){
+ const grid=$('consonantGrid');
+ grid.innerHTML='';
+ consonants.forEach(letter=>{
+  const b=document.createElement('button');
+  b.className='letter consonant';
+  b.textContent=letter;
+  b.addEventListener('click',()=>{
+   $('consonantInfo').textContent=
+    letter+' is a consonant. '+letter+' is for '+examples[letter]+'.';
+   create3DLetter(letter);
+   speak(letter+' is a consonant. '+examples[letter]);
+  });
+  grid.appendChild(b);
+ });
+}
+
+$('consonantChallenge').addEventListener('click',()=>{
+ const answer=consonants[Math.floor(Math.random()*21)];
+ const choices=[answer];
+ while(choices.length<4){
+  const x=alphabet[Math.floor(Math.random()*26)];
+  if(!choices.includes(x))choices.push(x);
+ }
+ choices.sort(()=>Math.random()-.5);
+
+ $('consonantArea').innerHTML='Which letter is a consonant? ';
+ choices.forEach(x=>{
+  const b=document.createElement('button');
+  b.textContent=x;
+  b.style.margin='5px';
+  b.addEventListener('click',()=>{
+   if(consonants.includes(x)){
+    $('consonantArea').textContent='🎉 Correct! '+x+' is a consonant.';
+    addXP(10);
+   }else{
+    $('consonantArea').textContent='Try again! A, E, I, O and U are vowels.';
+   }
+  });
+  $('consonantArea').appendChild(b);
+ });
+});
+
+/* -----------------------------
+   WORD BUILDER
+------------------------------ */
+
+function loadWord(){
+ const item=words[currentWord];
+ tiles=item.word.split('');
+ const extras=['A','E','R','S','T','N','L','O'];
+ while(tiles.length<item.word.length+3){
+  const x=extras[Math.floor(Math.random()*extras.length)];
+  tiles.push(x);
+ }
+ tiles.sort(()=>Math.random()-.5);
+ selected=Array(item.word.length).fill(null);
+ wordSolved=false;
+
+ $('wordClue').textContent=item.clue;
+ $('wordSlots').innerHTML='';
+ $('letterPool').innerHTML='';
+
+ item.word.split('').forEach((_,index)=>{
+  const slot=document.createElement('button');
+  slot.className='slot';
+  slot.textContent='';
+  slot.dataset.index=index;
+  slot.addEventListener('dragover',e=>e.preventDefault());
+  slot.addEventListener('drop',e=>{
+   e.preventDefault();
+   const tileIndex=Number(e.dataTransfer.getData('text/plain'));
+   placeTile(tileIndex,index);
+  });
+  slot.addEventListener('click',()=>{
+   selected[index]=null;
+   renderWord();
+  });
+  $('wordSlots').appendChild(slot);
+ });
+
+ tiles.forEach((letter,index)=>{
+  const tile=document.createElement('button');
+  tile.className='tile';
+  tile.textContent=letter;
+  tile.draggable=true;
+  tile.addEventListener('dragstart',e=>{
+   e.dataTransfer.setData('text/plain',String(index));
+  });
+  tile.addEventListener('click',()=>{
+   const empty=selected.indexOf(null);
+   if(empty!==-1)placeTile(index,empty);
+  });
+  $('letterPool').appendChild(tile);
+ });
+
+ $('wordFeedback').textContent='Arrange the letters to spell '+item.word.length+' letters.';
+ renderWord();
+}
+
+function placeTile(tileIndex,slotIndex){
+ if(selected[slotIndex]!==null)return;
+ if(selected.includes(tileIndex))return;
+ selected[slotIndex]=tileIndex;
+ renderWord();
+}
+
+function renderWord(){
+ document.querySelectorAll('#wordSlots .slot').forEach((slot,index)=>{
+  const tileIndex=selected[index];
+  slot.textContent=tileIndex===null?'':tiles[tileIndex];
+ });
+ document.querySelectorAll('#letterPool .tile').forEach((tile,index)=>{
+  tile.classList.toggle('used',selected.includes(index));
+ });
+}
+
+$('checkWord').addEventListener('click',()=>{
+ if(selected.includes(null)){
+  $('wordFeedback').textContent='Fill every space before checking!';
+  return;
+ }
+ const answer=selected.map(i=>tiles[i]).join('');
+ if(answer===words[currentWord].word){
+  $('wordFeedback').textContent='🎉 Excellent! You correctly built '+answer+'.';
+  if(!wordSolved){
+   wordSolved=true;
+   data.words=[...new Set([...data.words,answer])];
+   save();
+   addXP(20);
+  }
+ }else{
+  $('wordFeedback').textContent='Good try! Rearrange the letters and try again.';
+ }
+});
+
+$('resetWord').addEventListener('click',loadWord);
+$('nextWord').addEventListener('click',()=>{
+ currentWord=(currentWord+1)%words.length;
+ loadWord();
+});
+$('hearWord').addEventListener('click',()=>speak(words[currentWord].word));
+
+/* -----------------------------
+   PHONICS
+------------------------------ */
+
+function showPhonics(){
+ const item=phonics[$('phonicsSelect').value];
+ $('phonicsInfo').textContent=item.description+' Example: '+item.word+'.';
+ currentSpeech=item.word;
+}
+$('phonicsSelect').addEventListener('change',showPhonics);
+$('phonicsListen').addEventListener('click',()=>{
+ const item=phonics[$('phonicsSelect').value];
+ speak(item.description+' '+item.word);
+});
+
+function recognize(callback){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  toast('Speech recognition is unavailable. Use the text alternative.');
+  return;
+ }
+ const rec=new Recognition();
+ rec.lang='en-GB';
+ rec.onresult=e=>callback(e.results[0][0].transcript);
+ rec.onerror=()=>toast('Check microphone permission or try again.');
+ try{rec.start();}catch(error){toast('Speech recognition could not start.');}
+}
+
+$('pronunciation').addEventListener('click',()=>{
+ const expected=phonics[$('phonicsSelect').value].word.toLowerCase();
+ $('speechFeedback').textContent='Listening... Say '+expected+'.';
+ recognize(result=>{
+  const said=result.toLowerCase().trim();
+  const correct=said.includes(expected);
+  $('speechFeedback').textContent=
+   'You said: '+result+'. '+(correct?'Excellent speaking practice!':'Good try! Listen again and practise.');
+  if(correct)addXP(5);
+ });
+});
+
+/* -----------------------------
+   QUIZ SYSTEM
+------------------------------ */
+
+function startQuiz(){
+ const level=Number($('difficulty').value);
+ quizQuestions=banks[level].slice().sort(()=>Math.random()-.5);
+ quizIndex=0;
+ quizScore=0;
+ quizAnswered=false;
+ quizFinished=false;
+ renderQuestion();
+}
+
+function renderQuestion(){
+ if(quizIndex>=quizQuestions.length){
+  finishQuiz();
+  return;
+ }
+
+ const item=quizQuestions[quizIndex];
+ $('quizCounter').textContent=
+  'Question '+(quizIndex+1)+' of '+quizQuestions.length;
+ $('quizBar').style.width=
+  (quizIndex/quizQuestions.length*100)+'%';
+ $('question').textContent=item[0];
+ $('quizOptions').innerHTML='';
+ $('quizFeedback').textContent='Choose your answer.';
+ $('nextQuestion').disabled=true;
+ quizAnswered=false;
+
+ const choices=item[1].slice().sort(()=>Math.random()-.5);
+
+ choices.forEach(answer=>{
+  const b=document.createElement('button');
+  b.className='option';
+  b.textContent=answer;
+  b.addEventListener('click',()=>{
+   if(quizAnswered)return;
+   quizAnswered=true;
+
+   if(answer===item[2]){
+    quizScore++;
+    b.style.background='#16865f';
+    $('quizFeedback').textContent='✅ Correct! '+item[3];
+   }else{
+    b.style.background='#963d52';
+    $('quizFeedback').textContent='Good try! Correct answer: '+item[2]+'. '+item[3];
+   }
+   $('nextQuestion').disabled=false;
+  });
+  $('quizOptions').appendChild(b);
+ });
+}
+
+function finishQuiz(){
+ if(quizFinished)return;
+ quizFinished=true;
+ data.quizzes++;
+ data.quizBest=Math.max(data.quizBest,quizScore);
+ save();
+
+ $('question').textContent='🎉 Quiz completed!';
+ $('quizCounter').textContent='Your score: '+quizScore+'/'+quizQuestions.length;
+ $('quizOptions').innerHTML='';
+ $('quizBar').style.width='100%';
+ $('nextQuestion').disabled=true;
+
+ const message=quizScore>=4?
+  'Excellent work! You are becoming a literacy champion.':
+  'Good practice! Try again to improve your score.';
+
+ $('quizFeedback').textContent=message;
+ addXP(quizScore*10);
+ updateDashboard();
+}
+
+$('startQuiz').addEventListener('click',startQuiz);
+$('nextQuestion').addEventListener('click',()=>{
+ if(!quizAnswered)return;
+ quizIndex++;
+ renderQuestion();
+});
+
+/* -----------------------------
+   PROGRESS DASHBOARD
+------------------------------ */
+
+function updateDashboard(){
+ const percent=Math.round(
+  (data.seen.length+data.vowels.length+data.words.length)/51*100
+ );
+ $('overallBar').style.width=Math.min(100,percent)+'%';
+ $('overallText').textContent=Math.min(100,percent)+'% completed';
+ $('letterCount').textContent=data.seen.length;
+ $('vowelCount').textContent=data.vowels.length;
+ $('wordCount').textContent=data.words.length;
+ $('quizCount').textContent=data.quizzes;
+
+ const badges=[];
+ if(data.seen.length>=5)badges.push('🔤 Letter Explorer');
+ if(data.seen.length>=26)badges.push('🏅 Alphabet Master');
+ if(data.vowels.length>=5)badges.push('🅰️ Vowel Champion');
+ if(data.words.length>=5)badges.push('🧩 Word Builder');
+ if(data.quizzes>=1)badges.push('📝 Quiz Starter');
+ if(data.quizBest>=5)badges.push('🏆 Quiz Champion');
+
+ $('badges').textContent=badges.join(' • ')||'Complete lessons to earn badges.';
+}
+
+$('refreshProgress').addEventListener('click',updateDashboard);
+$('resetProgress').addEventListener('click',()=>{
+ if(confirm('Are you sure you want to reset all learning progress?')){
+  data=defaultData();
+  save();
+  updateDashboard();
+  toast('Learning progress reset.');
+ }
+});
+
+/* -----------------------------
+   LOCAL TEACHER
+------------------------------ */
+
+function teacherTopic(topic){
+ const answers={
+  alphabet:'The English alphabet contains 26 letters. Each letter has an uppercase and a lowercase form.',
+  vowels:'The five vowels are A, E, I, O and U. All the other 21 letters are consonants.',
+  consonants:'The 21 consonants include B, C, D, F, G, H and many others.',
+  words:'Words are made from letters. C, A and T combine to spell CAT.'
+ };
+ $('teacherReply').textContent=answers[topic];
+ currentSpeech=answers[topic];
+}
+
+document.querySelectorAll('[data-topic]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  teacherTopic(button.dataset.topic);
+ });
+});
+
+function askTeacher(){
+ const q=$('teacherInput').value.toLowerCase().trim();
+ let answer='That is a good question! Choose a lesson and let us explore it together.';
+
+ if(q.includes('vowel')){
+  answer='The five vowels are A, E, I, O and U.';
+ }else if(q.includes('consonant')){
+  answer='There are 21 consonants in the English alphabet.';
+ }else if(q.includes('alphabet')||q.includes('letter')){
+  answer='The English alphabet has 26 letters, from A to Z.';
+ }else if(q.includes('word')||q.includes('spell')){
+  answer='Words are made from letters. C, A and T spell CAT.';
+ }else if(q.includes('cat')){
+  answer='CAT is spelled C, A, T. It begins with C and contains the vowel A.';
+ }else if(q.includes('sound')||q.includes('phonics')){
+  answer='Phonics helps us connect letters with the sounds they represent.';
+ }else if(q.includes('hello')||q.includes('hi')){
+  answer='Hello! Welcome to your literacy lesson. What would you like to learn?';
+ }
+
+ $('teacherReply').textContent=answer;
+ currentSpeech=answer;
+}
+
+$('askTeacher').addEventListener('click',askTeacher);
+$('teacherInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter')askTeacher();
+});
+$('teacherSpeak').addEventListener('click',()=>{
+ speak($('teacherReply').textContent);
+});
+$('teacherMic').addEventListener('click',()=>{
+ recognize(result=>{
+  $('teacherInput').value=result;
+  askTeacher();
+ });
+});
+
+/* -----------------------------
+   START APPLICATION
+------------------------------ */
+
+buildAlphabet();
+buildVowels();
+buildConsonants();
+selectLetter(0);
+refreshMatch();
+loadWord();
+showPhonics();
+updateStats();
+updateDashboard();
+init3D();
+
+console.log('3D Literacy Academy V2 initialized successfully.');
+</script>
+
+</body>
+</html>
